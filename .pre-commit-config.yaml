@@ -20,7 +20,7 @@ repos:
   - # TODO repo: https://github.com/johannsdg/pre-commit-license-headers
     # TODO rev: v0.1.0
     repo: .
-    rev: 801f2b88a61aed5cc881f94e8a25a0d79ea1c522
+    rev: 3cbf6c661b317c0c3ea71bb8cd91e8f19dd931ef
     hooks:
       - id: check-license-headers
         args:

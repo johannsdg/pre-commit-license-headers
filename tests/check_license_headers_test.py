@@ -3,6 +3,8 @@
 # be found in the LICENSE file or at https://opensource.org/licenses/BSD-3-Clause
 
 from pathlib import Path
+from tokenize import TokenError
+from unittest import mock
 
 import pytest
 
@@ -29,7 +31,8 @@ def get_abspath_str(filename: str) -> str:
         ("valid_2.py", 0),
         ("invalid_owner.txt", 1),
         ("missing_header.py", 1),
-        ("tokenize_fail.yaml", 2),
+        ("content_tokenization_skipped.yaml", 0),
+        ("content_tokenization_skipped.sh", 0),
     ),
 )
 def test_check_license_headers(filename, expected_retval):
@@ -135,3 +138,15 @@ def test_ignored_owner(capsys):
     assert e.value.code == 1
     stdout, _ = capsys.readouterr()
     assert "'--owner' will be ignored" in stdout
+
+
+def test_tokenize_exception():
+    """check_license_headers raises TokenError marks file as skipped."""
+    with pytest.raises(SystemExit) as e:
+        with mock.patch(
+            "pre_commit_license_headers.check_license_headers.check_license_headers"
+        ) as m:
+            m.side_effect = [TokenError]
+            main(base_args + [get_abspath_str("valid_1.py")])
+    assert e.type == SystemExit
+    assert e.value.code == 2

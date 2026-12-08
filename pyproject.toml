@@ -24,6 +24,7 @@ check-license-headers = "pre_commit_license_headers.check_license_headers:main"
 [tool.poetry.dependencies]
 python = "^3.6.2"
 identify = "^2.2.13"
+tomli = {version = "^1.1.0", python = "<3.11"}
 
 [tool.poetry.dev-dependencies]
 bandit = "^1.7.0"
