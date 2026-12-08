@@ -27,13 +27,14 @@ from pre_commit_license_headers.file_types import (
 
 
 HEADER_TOKENS = [tokenize.COMMENT, tokenize.ENCODING, tokenize.NEWLINE, tokenize.NL]
+TEMPLATE_LICENSE_KEY = "[LICENSE]"
 TEMPLATE_OWNER_KEY = "[OWNER]"
 TEMPLATE_YEARS_KEY = "[YEARS]"
 YEARS_RE_STR = r"\d{4}(?:-\d{4}|,\ \d{4})*"
 SHEBANG_RE = re.compile(r"#!/.{1,30}\s*")
 DEFAULT_HEADER_TEMPLATE = """Copyright (c) [YEARS] [OWNER]
-Use of this source code is governed by a BSD-3-clause license that can
-be found in the LICENSE file or at https://opensource.org/licenses/BSD-3-Clause
+Use of this source code is governed by a [LICENSE] license that can
+be found in the LICENSE file or at https://opensource.org/licenses/[LICENSE]
 """
 
 
@@ -77,12 +78,19 @@ def check_license_headers(filepath: Path, header_pattern: str, debug: bool) -> b
     return True
 
 
-def get_header_pattern(header_template: str, owner: str, debug: bool) -> str:
+def get_header_pattern(header_template: str, license: str, owner: str, debug: bool) -> str:
     """Constructs the expected header regex pattern."""
     header_pattern: str
 
     header_pattern = " ".join([x.strip() for x in header_template.splitlines()])
     header_pattern = re.escape(header_pattern)
+
+    if TEMPLATE_LICENSE_KEY in header_template:
+        header_pattern = header_pattern.replace(re.escape(TEMPLATE_LICENSE_KEY), license)
+    elif license:
+        print(
+            f"WARNING '--license' will be ignored (template is missing '{TEMPLATE_LICENSE_KEY}')"
+        )
 
     if TEMPLATE_OWNER_KEY in header_template:
         header_pattern = header_pattern.replace(re.escape(TEMPLATE_OWNER_KEY), owner)
@@ -107,6 +115,15 @@ def default_copyright_owner():
     with Path("pyproject.toml").open(mode="rb") as fd:
         try:
             return f"The {tomllib.load(fd)['project']['name']} Authors"
+        except (IndexError, KeyError, ValueError):
+            return None
+
+
+def default_license():
+    """Construct default license from project PEP 639 license."""
+    with Path("pyproject.toml").open(mode="rb") as fd:
+        try:
+            return tomllib.load(fd)['project']['license']
         except (IndexError, KeyError, ValueError):
             return None
 
@@ -136,6 +153,7 @@ def process_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         metavar="FILE_TYPE",
         help="may be specified multiple times",
     )
+    parser.add_argument("-l", "--license", default=default_license(), metavar="LICENSE")
     parser.add_argument("-o", "--owner", default=default_copyright_owner(), metavar="COPYRIGHT_OWNER")
     parser.add_argument("-t", "--template", default=DEFAULT_HEADER_TEMPLATE)
     parser.add_argument("filenames", type=Path, nargs="*", metavar="FILE")
@@ -154,6 +172,10 @@ def process_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         print("DEBUG checking files matching any of the following:")
         cli.columnize(sorted(args.file_types))
 
+    if not args.license and TEMPLATE_LICENSE_KEY in args.template:
+        print(f"ERROR template has '{TEMPLATE_LICENSE_KEY}', but '--license' not provided")
+        sys.exit(-1)
+
     if not args.owner and TEMPLATE_OWNER_KEY in args.template:
         print(f"ERROR template has '{TEMPLATE_OWNER_KEY}', but '--owner' not provided")
         sys.exit(-1)
@@ -167,7 +189,7 @@ def process_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     args = process_args(argv)
-    expected_pattern = get_header_pattern(args.template, args.owner, args.debug)
+    expected_pattern = get_header_pattern(args.template, args.license, args.owner, args.debug)
 
     valid: List[Path] = []
     invalid: List[Path] = []
