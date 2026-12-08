@@ -15,6 +15,11 @@ from typing import List, Optional, Sequence
 
 from identify import identify
 
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
+
 from pre_commit_license_headers.file_types import (
     ALL_TEXT_FILE_TYPES,
     DEFAULT_FILE_TYPES,
@@ -97,6 +102,15 @@ def get_header_pattern(header_template: str, owner: str, debug: bool) -> str:
     return header_pattern
 
 
+def default_copyright_owner():
+    """Construct default copyright owner from project name."""
+    with Path("pyproject.toml").open(mode="rb") as fd:
+        try:
+            return f"The {tomllib.load(fd)['project']['name']} Authors"
+        except (IndexError, KeyError, ValueError):
+            return None
+
+
 def process_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Checks if file headers match a provided template."
@@ -122,7 +136,7 @@ def process_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         metavar="FILE_TYPE",
         help="may be specified multiple times",
     )
-    parser.add_argument("-o", "--owner", default=None, metavar="COPYRIGHT_OWNER")
+    parser.add_argument("-o", "--owner", default=default_copyright_owner(), metavar="COPYRIGHT_OWNER")
     parser.add_argument("-t", "--template", default=DEFAULT_HEADER_TEMPLATE)
     parser.add_argument("filenames", type=Path, nargs="*", metavar="FILE")
     args = parser.parse_args(argv)
