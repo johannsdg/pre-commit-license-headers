@@ -35,6 +35,7 @@ SHEBANG_RE = re.compile(r"#!/.{1,30}\s*")
 DEFAULT_HEADER_TEMPLATE = """Copyright (c) [YEARS] [OWNER]
 Use of this source code is governed by a [LICENSE] license that can
 be found in the LICENSE file or at https://opensource.org/licenses/[LICENSE]
+SPDX-License-Identifier: [LICENSE]
 """
 
 
